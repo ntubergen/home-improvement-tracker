@@ -49,7 +49,7 @@ export interface Project {
   description: string;
   status: ProjectStatus;
   category: string;
-  images: string[];      // local file URIs
+  images: string[];
   notes: ProjectNote[];
   createdAt: string;
   updatedAt: string;
@@ -59,8 +59,8 @@ export interface BlueprintPin {
   id: string;
   projectId: string | null;
   label: string;
-  x: number;   // 0–1 normalized
-  y: number;   // 0–1 normalized
+  x: number;
+  y: number;
 }
 
 export interface Blueprint {
@@ -71,7 +71,66 @@ export interface Blueprint {
   createdAt: string;
 }
 
+// ── Schedule ───────────────────────────────────────────────────
+
+export type RecurrenceType =
+  | 'daily'
+  | 'weekly'
+  | 'monthly'
+  | 'quarterly'
+  | 'annually'
+  | 'one_time';
+
+export const RECURRENCE_LABELS: Record<RecurrenceType, string> = {
+  daily: 'Daily',
+  weekly: 'Weekly',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+  annually: 'Annually',
+  one_time: 'One Time',
+};
+
+export type DueStatus = 'overdue' | 'due_today' | 'due_soon' | 'upcoming' | 'completed';
+
+export interface MaintenanceTask {
+  id: string;
+  title: string;
+  description: string;
+  recurrence: RecurrenceType;
+  specificDate?: string;       // ISO date, only used when recurrence === 'one_time'
+  nextDueDate: string;         // ISO date
+  lastCompletedDate: string | null;
+  linkedProjectId: string | null;
+  category: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ── Home / Sharing ─────────────────────────────────────────────
+
+export interface Home {
+  id: string;
+  name: string;
+  ownerId: string;
+  members: string[];
+  memberEmails: Record<string, string>;
+  createdAt: string;
+}
+
+export interface Invite {
+  id: string;
+  homeId: string;
+  homeName: string;
+  invitedEmail: string;
+  invitedByEmail: string;
+  status: 'pending' | 'accepted' | 'declined';
+  createdAt: string;
+}
+
+// ── Export / Import ────────────────────────────────────────────
+
 export interface AppData {
   projects: Project[];
   blueprints: Blueprint[];
+  tasks?: MaintenanceTask[];
 }

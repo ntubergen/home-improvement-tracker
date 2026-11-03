@@ -21,7 +21,8 @@ import {
   getProjects,
   upsertBlueprint,
   upsertBlueprintPin,
-} from '../storage/store';
+  saveImage,
+} from '../storage/dataService';
 import {Blueprint, BlueprintPin, Project} from '../types';
 
 const SCREEN_W = Dimensions.get('window').width;
@@ -73,11 +74,18 @@ export default function BlueprintScreen() {
 
   async function addBlueprint() {
     launchImageLibrary({mediaType: 'photo'}, async res => {
-      const uri = res.assets?.[0]?.uri;
-      if (!uri) return;
+      const localUri = res.assets?.[0]?.uri;
+      if (!localUri) return;
+      const id = uuid();
+      let uri = localUri;
+      try {
+        uri = await saveImage(localUri);
+      } catch {
+        // fall back to original uri
+      }
       const name = `Blueprint ${blueprints.length + 1}`;
       const bp: Blueprint = {
-        id: uuid(),
+        id,
         name,
         uri,
         pins: [],

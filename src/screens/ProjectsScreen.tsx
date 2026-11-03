@@ -11,7 +11,7 @@ import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import ProjectCard from '../components/ProjectCard';
 import StatusBadge from '../components/StatusBadge';
-import {getProjects} from '../storage/store';
+import {getProjects} from '../storage/dataService';
 import {Project, ProjectStatus, STATUS_LABELS} from '../types';
 import {RootStackParamList} from '../navigation/AppNavigator';
 

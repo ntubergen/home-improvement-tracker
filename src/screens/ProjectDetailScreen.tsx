@@ -13,7 +13,8 @@ import {
 import {useFocusEffect, useNavigation, useRoute, RouteProp} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {RootStackParamList} from '../navigation/AppNavigator';
-import {deleteProject, getProjects, upsertProject} from '../storage/store';
+import {deleteProject, getProjects, upsertProject} from '../storage/dataService';
+import {setLastViewedProject} from '../storage/lastViewed';
 import {Project, ProjectNote} from '../types';
 import StatusBadge from '../components/StatusBadge';
 
@@ -41,7 +42,10 @@ export default function ProjectDetailScreen() {
       getProjects().then(projects => {
         const p = projects.find(x => x.id === projectId);
         setProject(p ?? null);
-        if (p) navigation.setOptions({title: p.title});
+        if (p) {
+          navigation.setOptions({title: p.title});
+          setLastViewedProject(p.id);
+        }
       });
     }, [projectId]),
   );

@@ -15,7 +15,7 @@ import {useNavigation, useRoute, RouteProp} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {launchImageLibrary, launchCamera} from 'react-native-image-picker';
 import {RootStackParamList} from '../navigation/AppNavigator';
-import {getProjects, upsertProject} from '../storage/store';
+import {getProjects, upsertProject, saveImage} from '../storage/dataService';
 import {
   CATEGORIES,
   Project,
@@ -48,12 +48,14 @@ export default function AddEditProjectScreen() {
   const [category, setCategory] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [existingProject, setExistingProject] = useState<Project | undefined>();
 
   useEffect(() => {
     if (editId) {
       getProjects().then(projects => {
         const p = projects.find(x => x.id === editId);
         if (p) {
+          setExistingProject(p);
           setTitle(p.title);
           setDescription(p.description);
           setStatus(p.status);
@@ -64,7 +66,7 @@ export default function AddEditProjectScreen() {
     }
   }, [editId]);
 
-  async function pickImage() {
+  function pickImage() {
     Alert.alert('Add Image', 'Choose source', [
       {
         text: 'Camera',
@@ -78,7 +80,9 @@ export default function AddEditProjectScreen() {
         text: 'Gallery',
         onPress: () =>
           launchImageLibrary({mediaType: 'photo', selectionLimit: 10}, res => {
-            const uris = res.assets?.map(a => a.uri).filter(Boolean) as string[];
+            const uris = res.assets
+              ?.map(a => a.uri)
+              .filter(Boolean) as string[];
             if (uris?.length) setImages(prev => [...prev, ...uris]);
           }),
       },
@@ -92,22 +96,31 @@ export default function AddEditProjectScreen() {
       return;
     }
     setSaving(true);
+
+    const projectId = editId ?? uuid();
+
+    const resolvedImages: string[] = [];
+    for (const uri of images) {
+      try {
+        resolvedImages.push(await saveImage(uri));
+      } catch {
+        resolvedImages.push(uri);
+      }
+    }
+
     const now = new Date().toISOString();
     const project: Project = {
-      id: editId ?? uuid(),
+      id: projectId,
       title: title.trim(),
       description: description.trim(),
       status,
       category,
-      images,
-      notes: editId
-        ? (await getProjects()).find(p => p.id === editId)?.notes ?? []
-        : [],
-      createdAt: editId
-        ? (await getProjects()).find(p => p.id === editId)?.createdAt ?? now
-        : now,
+      images: resolvedImages,
+      notes: existingProject?.notes ?? [],
+      createdAt: existingProject?.createdAt ?? now,
       updatedAt: now,
     };
+
     await upsertProject(project);
     setSaving(false);
     navigation.goBack();
@@ -117,8 +130,9 @@ export default function AddEditProjectScreen() {
     <KeyboardAvoidingView
       style={{flex: 1}}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}>
         {/* Title */}
         <Text style={styles.label}>Title *</Text>
         <TextInput
@@ -197,7 +211,9 @@ export default function AddEditProjectScreen() {
               <Image source={{uri}} style={styles.imageThumb} />
               <TouchableOpacity
                 style={styles.removeImg}
-                onPress={() => setImages(prev => prev.filter((_, j) => j !== i))}>
+                onPress={() =>
+                  setImages(prev => prev.filter((_, j) => j !== i))
+                }>
                 <Text style={styles.removeImgText}>✕</Text>
               </TouchableOpacity>
             </View>
@@ -210,7 +226,11 @@ export default function AddEditProjectScreen() {
           onPress={save}
           disabled={saving}>
           <Text style={styles.saveBtnText}>
-            {saving ? 'Saving…' : editId ? 'Save Changes' : 'Create Project'}
+            {saving
+              ? 'Saving…'
+              : editId
+              ? 'Save Changes'
+              : 'Create Project'}
           </Text>
         </TouchableOpacity>
       </ScrollView>
