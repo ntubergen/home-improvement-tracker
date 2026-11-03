@@ -1,4 +1,4 @@
-# OSX
+﻿# OSX
 #
 .DS_Store
 
@@ -76,4 +76,4 @@ yarn-error.log
 
 # Local-only
 desktop.ini
-.claude/settings.local.json
+.claude/
